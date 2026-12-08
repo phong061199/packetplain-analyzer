@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PacketPlain — Understand Your Wi-Fi &amp; VLAN in Plain English</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=4" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar: PacketPlain -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="2" y1="12" x2="22" y2="12" />
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">PacketPlain</div>
+          <div id="brandSub" class="brand-sub">Plain-English network &amp; Wi-Fi VLAN explainer</div>
+        </div>
+      </div>
+
+      <div class="main-actions">
+        <div class="capture-group">
+          <button id="btnCaptureToggle" class="btn btn-primary" type="button">
+            <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="6 4 20 12 6 20 6 4" />
+            </svg>
+            <span id="captureBtnLabel">Monitor Wi-Fi / VLAN</span>
+          </button>
+          <select id="ifaceSelect" class="iface-select" aria-label="Select network interface"></select>
+          <button id="btnScopeToggle" class="scope-btn active" type="button" title="Promiscuous mode listens to all visible devices on the same Wi-Fi / VLAN">
+            <span id="scopeLabel">Whole Wi-Fi / VLAN</span>
+          </button>
+        </div>
+
+        <button id="btnDevicesModal" class="btn btn-soft" type="button">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2" />
+            <line x1="8" y1="21" x2="16" y2="21" />
+            <line x1="12" y1="17" x2="12" y2="21" />
+          </svg>
+          <span id="devicesBtnLabel">VLAN Devices (<span id="deviceCount">0</span>)</span>
+        </button>
+
+        <button id="btnScenarioModal" class="btn btn-soft" type="button">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+          </svg>
+          <span id="examplesBtnLabel">Examples</span>
+        </button>
+
+        <label class="btn btn-soft" for="pcapUpload">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <span id="openFileLabel">Open PCAP</span>
+          <input id="pcapUpload" type="file" accept=".pcap,.pcapng,.cap" hidden />
+        </label>
+
+        <button id="btnLangToggle" class="lang-btn" type="button" aria-label="Switch language">
+          <span class="lang-badge" id="langBadge">EN</span>
+          <span id="langSwitchText">Switch to Vietnamese</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Status & Friendly Filters -->
+    <section class="subbar" aria-label="Status and filters">
+      <div class="status-pill">
+        <span id="liveDot" class="status-dot"></span>
+        <span id="captureStateText">Viewing example: Whole Wi-Fi &amp; VLAN Activity</span>
+      </div>
+
+      <div class="filter-pills" role="group" aria-label="Filter activities">
+        <button class="pill active" data-cat="all" type="button"><span id="pillAllText">All</span> (<span id="countAll">0</span>)</button>
+        <button class="pill" data-cat="other_vlan" type="button" id="pillOtherVlan">Other VLAN Devices (<span id="countOther">0</span>)</button>
+        <button class="pill" data-cat="web" type="button" id="pillWeb">Web Browsing</button>
+        <button class="pill" data-cat="dns" type="button" id="pillDns">Site Lookups</button>
+        <button class="pill" data-cat="lan" type="button" id="pillLan">Local Wi-Fi</button>
+        <button class="pill pill-warn" data-cat="warning" type="button"><span id="pillWarnText">Warnings</span> (<span id="countWarn">0</span>)</button>
+      </div>
+
+      <div class="search-wrap">
+        <svg class="icon search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input id="searchInput" type="search" placeholder="Search: website, iPhone, warning..." />
+      </div>
+    </section>
+
+    <!-- Main 2-Pane Workspace -->
+    <main class="workspace">
+      <aside class="sidebar" aria-label="Network activity feed">
+        <div class="sidebar-top">
+          <div class="segmented" role="tablist">
+            <button id="modeSteps" class="seg-btn active" role="tab" aria-selected="true" type="button">Step by Step</button>
+            <button id="modeStories" class="seg-btn" role="tab" aria-selected="false" type="button">By Conversation</button>
+          </div>
+          <button id="btnClear" class="text-btn" type="button">Clear</button>
+        </div>
+
+        <div id="feedList" class="feed-list" role="listbox" tabindex="0"></div>
+      </aside>
+
+      <section class="detail-pane" aria-label="Plain explanation">
+        <div id="detailEmpty" class="empty-card">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+          </div>
+          <h2 id="emptyTitle">Pick any item on the left to see what it means</h2>
+          <p id="emptySub">PacketPlain translates raw network packets into everyday language with real-world analogies.</p>
+        </div>
+
+        <div id="packetDetail" class="detail-wrap hidden">
+          <div class="card hero-card">
+            <div class="hero-tags">
+              <span id="detailTag" class="topic-tag"></span>
+              <span id="detailSec" class="sec-tag"></span>
+            </div>
+
+            <h1 id="detailTitle" class="hero-title"></h1>
+
+            <div class="conversation-visual">
+              <div class="actor-card">
+                <div class="actor-icon" id="fromIcon" aria-hidden="true"></div>
+                <div>
+                  <div id="capFrom" class="actor-cap">Sender</div>
+                  <div id="detailFrom" class="actor-name"></div>
+                </div>
+              </div>
+
+              <div class="flow-line" aria-hidden="true">
+                <span class="flow-arrow"></span>
+                <span id="detailSpeed" class="flow-speed"></span>
+              </div>
+
+              <div class="actor-card">
+                <div class="actor-icon" id="toIcon" aria-hidden="true"></div>
+                <div>
+                  <div id="capTo" class="actor-cap">Receiver</div>
+                  <div id="detailTo" class="actor-name"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="explain-box">
+              <h3 id="headWhat">What just happened?</h3>
+              <p id="detailWhat"></p>
+            </div>
+
+            <div class="two-cols">
+              <div class="explain-box analogy-box">
+                <h3>
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M9 18h6M10 22h4" />
+                    <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" />
+                  </svg>
+                  <span id="headAnalogy">Real-world analogy</span>
+                </h3>
+                <p id="detailAnalogy"></p>
+              </div>
+
+              <div class="explain-box next-box">
+                <h3>
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                  <span id="headNext">What happens next?</span>
+                </h3>
+                <p id="detailNext"></p>
+              </div>
+            </div>
+          </div>
+
+          <details class="tech-accordion" id="techAccordion">
+            <summary>
+              <span id="techSummaryTitle">Deep Dive (For learners / Wireshark comparison)</span>
+              <span id="techSummaryHint" class="summary-hint">Click to expand</span>
+            </summary>
+            <div class="tech-inner">
+              <div class="wireshark-line">
+                <span id="wsCap" class="ws-cap">Original Wireshark summary:</span>
+                <code id="detailWiresharkRaw"></code>
+              </div>
+              <div id="layersContainer" class="layers-stack"></div>
+            </div>
+          </details>
+        </div>
+
+        <div id="flowDetail" class="detail-wrap hidden">
+          <div class="card hero-card">
+            <div class="hero-tags">
+              <span id="flowBadgeText" class="topic-tag">Complete Story</span>
+              <span id="flowStepCount" class="sec-tag sec-info"></span>
+            </div>
+            <h1 id="flowTitle" class="hero-title"></h1>
+            <p id="flowIntro" class="flow-intro">Here is everything that happened in order from start to finish:</p>
+            <div id="flowSteps" class="timeline-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Examples Modal -->
+  <div id="scenarioModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="modalTitle">Choose an Example Scenario</h2>
+          <p id="modalSub">Explore common network &amp; Wi-Fi VLAN situations in plain language</p>
+        </div>
+        <button id="btnCloseModal" class="close-btn" type="button" aria-label="Close">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div id="scenarioGrid" class="scenario-grid"></div>
+    </div>
+  </div>
+
+  <!-- VLAN Devices Modal -->
+  <div id="devicesModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="devicesModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="devicesModalTitle">Devices Seen on This Wi-Fi / VLAN</h2>
+          <p id="devicesModalSub">Promiscuous mode captures broadcasts, ARP, mDNS, SSDP, DHCP, and any mirrored traffic visible on your VLAN.</p>
+        </div>
+        <button id="btnCloseDevices" class="close-btn" type="button" aria-label="Close">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div id="devicesGrid" class="devices-list"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/app.js?v=4"></script>
+</body>
+</html>
