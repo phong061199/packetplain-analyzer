@@ -1,0 +1,18 @@
+services:
+  packetplain:
+    build: .
+    image: packetplain:latest
+    container_name: packetplain
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8765"
+      NO_BROWSER: "1"
+    # On Linux hosts, you can switch to host networking to capture directly
+    # on physical Wi-Fi / Ethernet VLAN adapters:
+    # network_mode: host
